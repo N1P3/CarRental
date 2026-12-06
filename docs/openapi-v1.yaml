@@ -1,0 +1,60 @@
+openapi: 3.1.0
+info:
+  title: StateStreet car rental
+  version: 1.0.0
+paths:
+  /api/v1/reservations:
+    post:
+      summary: Reserve capacity in the requested car type
+      description: Each rental day adds 24 elapsed hours to the pickup time.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [carType, startAt, rentalDays]
+              properties:
+                carType: { $ref: '#/components/schemas/CarType' }
+                startAt: { type: string, format: date-time }
+                rentalDays: { type: integer, format: int32, minimum: 1 }
+      responses:
+        '201':
+          description: A car of the requested type is guaranteed for the entire period.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Reservation' }
+        '400':
+          description: One or more input fields are missing or invalid.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '409':
+          description: The requested type has no free car for the entire period.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '422':
+          description: Pickup is not in the future or return falls after year 9999 in UTC.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+components:
+  schemas:
+    CarType:
+      type: string
+      enum: [SEDAN, SUV, VAN]
+    Reservation:
+      type: object
+      required: [reservationId, carType, startAt, endAt]
+      properties:
+        reservationId: { type: string, format: uuid }
+        carType: { $ref: '#/components/schemas/CarType' }
+        startAt: { type: string, format: date-time }
+        endAt: { type: string, format: date-time }
+    Problem:
+      type: object
+      properties:
+        status: { type: integer }
+        detail: { type: string }
